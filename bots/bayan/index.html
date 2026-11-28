@@ -51,8 +51,6 @@
       <div class="field"><label class="flbl" for="declaration_no">رقم البيان الجمركي</label><input type="text" id="declaration_no" inputmode="numeric"></div>
       <div class="field"><label class="flbl" for="plate_no">رقم لوحة المركبة</label><input type="text" id="plate_no" inputmode="numeric"></div>
       <div class="field"><label class="flbl" for="driver_name">اسم السائق</label><input type="text" id="driver_name"></div>
-      <div class="field"><label class="flbl" for="serial_id">الرقم التسلسلي للمركبة</label><input type="text" id="serial_id" inputmode="numeric"><span class="hint">تلقائي من رقم اللوحة + 01000</span></div>
-      <div class="field"><label class="flbl" for="license_no">رقم رخصة السائق</label><input type="text" id="license_no" inputmode="numeric"><span class="hint">تلقائي من رقم اللوحة + 0100000000</span></div>
       <div class="field"><label class="flbl" for="country">دولة المركبة</label><input type="text" id="country" list="country_list" autocomplete="off" placeholder="اختر أو اكتب"></div>
     </div>
     <datalist id="port_list"><option value="جمرك الحديثة"><option value="جمرك الربع الخالي"><option value="جمرك الدرة"><option value="جمرك سلوى"></datalist>
@@ -66,7 +64,6 @@
       <button class="resetBtn" id="reset" type="button">🧹 تفريغ الحقول</button>
     </div>
     <div id="dlwrap"></div>
-    <span class="hint" style="margin-top:12px">ملاحظة: رمز QR بيتولّد تلقائياً من رقم الموعد.</span>
     <div id="credit"></div>
   </div>
 </div>
@@ -2461,7 +2458,7 @@ var qrcode = function() {
 
   // تعبئة الحقول بالقيم الأصلية
   function fillInputs(values) {
-    KEYS.forEach((k) => { if (!(k in FIXED)) document.getElementById(k).value = values[k] || ""; });
+    KEYS.forEach((k) => { if (!(k in FIXED) && !(k in DERIVED)) document.getElementById(k).value = values[k] || ""; });
     setDateTimeLists(values.date_time || "");
   }
 
@@ -2507,12 +2504,12 @@ var qrcode = function() {
   }
   const withNow = () => ({ date_time: nowStamp() }); // كل الحقول فاضية، والتاريخ = الآن
 
-  // من رقم اللوحة: الرقم التسلسلي = اللوحة + 01000، ورخصة السائق = اللوحة + 0100000000 (قابلين للتعديل)
-  document.getElementById("plate_no").addEventListener("input", (e) => {
-    const plate = e.target.value.trim();
-    document.getElementById("serial_id").value = plate ? plate + "01000" : "";
-    document.getElementById("license_no").value = plate ? plate + "0100000000" : "";
-  });
+  // محسوبين من رقم اللوحة (مش ظاهرين بالحقول): الرقم التسلسلي = اللوحة + 01000، ورخصة السائق = اللوحة + 0100000000
+  const plateVal = () => (document.getElementById("plate_no").value || "").trim();
+  const DERIVED = {
+    serial_id: () => (plateVal() ? plateVal() + "01000" : ""),
+    license_no: () => (plateVal() ? plateVal() + "0100000000" : ""),
+  };
   fillInputs(withNow());
 
   document.getElementById("reset").onclick = () => fillInputs(withNow());
@@ -2539,7 +2536,7 @@ var qrcode = function() {
       const page = pdfDoc.getPages()[0];
 
       for (const key of KEYS) {
-        const value = key in FIXED ? FIXED[key] : (document.getElementById(key).value || "").trim();
+        const value = key in FIXED ? FIXED[key] : key in DERIVED ? DERIVED[key]() : (document.getElementById(key).value || "").trim();
         if (value === "") continue;
         const cfg = FIELDS[key];
 
