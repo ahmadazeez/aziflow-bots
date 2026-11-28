@@ -25,6 +25,10 @@
   .dtRow .dDate { flex:2; min-width:0; }
   .dtRow .dTime { flex:1; min-width:0; text-align:center; }
   @media (max-width:600px) { select { font-size:16px; } }
+  .rows .field { display:grid; grid-template-columns:150px 1fr; align-items:center; gap:4px 12px; margin-bottom:12px; }
+  .rows .field label.flbl { margin:0; font-size:13px; }
+  .rows .field .hint { grid-column:2; margin-top:0; }
+  @media (max-width:600px) { .rows .field { grid-template-columns:110px 1fr; gap:4px 8px; } }
 </style>
 </head>
 <body>
@@ -33,31 +37,33 @@
   <div class="header">
     <div class="icon">🎫</div>
     <h1>بوت تعديل الموعد</h1>
-    <p>عدّل الحقول يلي بدك ياها واضغط "إنشاء الملف PDF"</p>
+    <p>عبّي الحقول واضغط "إنشاء الملف PDF"</p>
     <div class="badge"><span style="color:#34d399">●</span> AZIflow · PDF</div>
   </div>
 
   <div class="card">
     <div class="section"><span>📋</span><span class="lbl">بيانات الموعد</span></div>
-    <div class="grid2">
+    <div class="rows">
       <div class="field"><label class="flbl" for="appointment_no">رقم الموعد</label><input type="text" id="appointment_no"></div>
-      <div class="field"><label class="flbl" for="date_time">تاريخ ووقت الموعد</label><div class="dtRow"><select id="dt_date" class="dDate" aria-label="التاريخ"></select><select id="dt_hour" class="dTime" aria-label="الساعة"></select></div><input type="hidden" id="date_time"><span class="hint">تلقائي = الآن (اختر من القوائم للتغيير)</span></div>
-      <div class="field"><label class="flbl" for="port">المنفذ</label><input type="text" id="port"></div>
-      <div class="field"><label class="flbl" for="purpose">الغرض</label><input type="text" id="purpose"></div>
-      <div class="field"><label class="flbl" for="declaration_no">رقم البيان الجمركي</label><input type="text" id="declaration_no"></div>
-      <div class="field"><label class="flbl" for="plate_no">رقم لوحة المركبة</label><input type="text" id="plate_no"></div>
-      <div class="field"><label class="flbl" for="plate_type">نوع لوحة المركبة</label><input type="text" id="plate_type"></div>
+      <div class="field"><label class="flbl" for="dt_date">تاريخ ووقت الموعد</label><div class="dtRow"><select id="dt_date" class="dDate" aria-label="التاريخ"></select><select id="dt_hour" class="dTime" aria-label="الساعة"></select></div><input type="hidden" id="date_time"></div>
+      <div class="field"><label class="flbl" for="port">المنفذ</label><input type="text" id="port" list="port_list" autocomplete="off" placeholder="اختر أو اكتب"></div>
+      <div class="field"><label class="flbl" for="purpose">الغرض</label><input type="text" id="purpose" list="purpose_list" autocomplete="off" placeholder="اختر أو اكتب"></div>
+      <div class="field"><label class="flbl" for="declaration_no">رقم البيان الجمركي</label><input type="text" id="declaration_no" inputmode="numeric"></div>
+      <div class="field"><label class="flbl" for="plate_no">رقم لوحة المركبة</label><input type="text" id="plate_no" inputmode="numeric"></div>
       <div class="field"><label class="flbl" for="driver_name">اسم السائق</label><input type="text" id="driver_name"></div>
-      <div class="field"><label class="flbl" for="serial_id">الرقم التسلسلي للمركبة</label><input type="text" id="serial_id"></div>
-      <div class="field"><label class="flbl" for="license_no">رقم رخصة السائق</label><input type="text" id="license_no"></div>
-      <div class="field"><label class="flbl" for="country">دولة المركبة</label><input type="text" id="country"></div>
+      <div class="field"><label class="flbl" for="serial_id">الرقم التسلسلي للمركبة</label><input type="text" id="serial_id" inputmode="numeric"><span class="hint">تلقائي من رقم اللوحة + 01000</span></div>
+      <div class="field"><label class="flbl" for="license_no">رقم رخصة السائق</label><input type="text" id="license_no" inputmode="numeric"><span class="hint">تلقائي من رقم اللوحة + 0100000000</span></div>
+      <div class="field"><label class="flbl" for="country">دولة المركبة</label><input type="text" id="country" list="country_list" autocomplete="off" placeholder="اختر أو اكتب"></div>
     </div>
+    <datalist id="port_list"><option value="جمرك الحديثة"><option value="جمرك الربع الخالي"><option value="جمرك الدرة"><option value="جمرك سلوى"></datalist>
+    <datalist id="purpose_list"><option value="عبور - دخول"><option value="عبور - خروج"><option value="شاحنة فارغة"></datalist>
+    <datalist id="country_list"><option value="الأردن"><option value="سوريا"><option value="الإمارات"></datalist>
 
     <div id="errorBox" class="errorBox hidden"></div>
     <div id="successBox" class="successBox hidden"></div>
     <div class="btnRow">
       <button class="pdfBtn" id="generate" type="button">📄 إنشاء الملف PDF</button>
-      <button class="resetBtn" id="reset" type="button">🔄 إرجاع القيم الأصلية</button>
+      <button class="resetBtn" id="reset" type="button">🧹 تفريغ الحقول</button>
     </div>
     <div id="dlwrap"></div>
     <span class="hint" style="margin-top:12px">ملاحظة: رمز QR بيتولّد تلقائياً من رقم الموعد.</span>
@@ -2427,19 +2433,8 @@ var qrcode = function() {
   const msgs = AZI.messages(document.getElementById("errorBox"), document.getElementById("successBox"));
   AZI.credit.mount(document.getElementById("credit"));
 
-  // القيم الأصلية (الافتراضية)
-  const ORIGINAL = {
-    appointment_no: "TAS20260707182644831",
-    port: "جمرك الربع الخالي",
-    purpose: "عبور - دخول",
-    declaration_no: "54616",
-    plate_no: "92133",
-    plate_type: "نقل عام",
-    driver_name: "صلاح محمد يوسف ابومسامح",
-    serial_id: "9213302000",
-    license_no: "921330100000000",
-    country: "الأردن",
-  };
+  // نوع لوحة المركبة ثابت دائماً (مش من الحقول)
+  const FIXED = { plate_type: "نقل عام" };
 
   // إحداثيات كل حقل في فضاء الصفحة (أصل الإحداثيات أسفل-يسار، وحدات نقطة PDF)
   // y = خط الأساس. align: "left" أو "right". anchor = نقطة الإرساء الأفقية.
@@ -2466,7 +2461,7 @@ var qrcode = function() {
 
   // تعبئة الحقول بالقيم الأصلية
   function fillInputs(values) {
-    KEYS.forEach((k) => { document.getElementById(k).value = values[k] || ""; });
+    KEYS.forEach((k) => { if (!(k in FIXED)) document.getElementById(k).value = values[k] || ""; });
     setDateTimeLists(values.date_time || "");
   }
 
@@ -2510,7 +2505,14 @@ var qrcode = function() {
     const d = new Date();
     return AZI.today() + " " + String(d.getHours()).padStart(2, "0") + ":00";
   }
-  const withNow = () => Object.assign({}, ORIGINAL, { date_time: nowStamp() });
+  const withNow = () => ({ date_time: nowStamp() }); // كل الحقول فاضية، والتاريخ = الآن
+
+  // من رقم اللوحة: الرقم التسلسلي = اللوحة + 01000، ورخصة السائق = اللوحة + 0100000000 (قابلين للتعديل)
+  document.getElementById("plate_no").addEventListener("input", (e) => {
+    const plate = e.target.value.trim();
+    document.getElementById("serial_id").value = plate ? plate + "01000" : "";
+    document.getElementById("license_no").value = plate ? plate + "0100000000" : "";
+  });
   fillInputs(withNow());
 
   document.getElementById("reset").onclick = () => fillInputs(withNow());
@@ -2537,7 +2539,7 @@ var qrcode = function() {
       const page = pdfDoc.getPages()[0];
 
       for (const key of KEYS) {
-        const value = (document.getElementById(key).value || "").trim();
+        const value = key in FIXED ? FIXED[key] : (document.getElementById(key).value || "").trim();
         if (value === "") continue;
         const cfg = FIELDS[key];
 
@@ -2561,7 +2563,8 @@ var qrcode = function() {
 
       const outBytes = await pdfDoc.save();
       const blob = new Blob([outBytes], { type: "application/pdf" });
-      AZI.result.show(document.getElementById("dlwrap"), blob, "تذكرة_معدلة.pdf");
+      const driver = (document.getElementById("driver_name").value || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_");
+      AZI.result.show(document.getElementById("dlwrap"), blob, driver ? "تذكرة_" + driver + ".pdf" : "تذكرة.pdf");
       setStatus("تم الإنشاء بنجاح", "ok");
     } catch (err) {
       console.error(err);
