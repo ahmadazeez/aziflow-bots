@@ -18,6 +18,13 @@
 <link rel="stylesheet" href="../../shared/azi.css?v=5">
 <style>
   /* خاص بهذا البوت */
+  select { width:100%; min-height:42px; padding:10px 12px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; font-size:14px; outline:none; font-family:inherit; direction:rtl; color-scheme:dark; }
+  select:focus { border-color:rgba(52,211,153,0.5); }
+  select option { background:#0f2027; color:#fff; }
+  .dtRow { display:flex; gap:6px; }
+  .dtRow .dDate { flex:2; min-width:0; }
+  .dtRow .dTime { flex:1; min-width:0; text-align:center; }
+  @media (max-width:600px) { select { font-size:16px; } }
 </style>
 </head>
 <body>
@@ -34,7 +41,7 @@
     <div class="section"><span>📋</span><span class="lbl">بيانات الموعد</span></div>
     <div class="grid2">
       <div class="field"><label class="flbl" for="appointment_no">رقم الموعد</label><input type="text" id="appointment_no"></div>
-      <div class="field"><label class="flbl" for="date_time">تاريخ ووقت الموعد</label><input type="text" id="date_time"><span class="hint">تلقائي (يمكن تغييره)</span></div>
+      <div class="field"><label class="flbl" for="date_time">تاريخ ووقت الموعد</label><div class="dtRow"><select id="dt_date" class="dDate" aria-label="التاريخ"></select><select id="dt_hour" class="dTime" aria-label="الساعة"></select><select id="dt_min" class="dTime" aria-label="الدقيقة"></select></div><input type="hidden" id="date_time"><span class="hint">تلقائي = الآن (اختر من القوائم للتغيير)</span></div>
       <div class="field"><label class="flbl" for="port">المنفذ</label><input type="text" id="port"></div>
       <div class="field"><label class="flbl" for="purpose">الغرض</label><input type="text" id="purpose"></div>
       <div class="field"><label class="flbl" for="declaration_no">رقم البيان الجمركي</label><input type="text" id="declaration_no"></div>
@@ -2473,7 +2480,46 @@ var qrcode = function() {
   // تعبئة الحقول بالقيم الأصلية
   function fillInputs(values) {
     KEYS.forEach((k) => { document.getElementById(k).value = values[k] || ""; });
+    setDateTimeLists(values.date_time || "");
   }
+
+  // قوائم اختيار التاريخ والوقت (بدل الكتابة) — بتكتب النتيجة بحقل date_time المخفي
+  const dtDate = document.getElementById("dt_date");
+  const dtHour = document.getElementById("dt_hour");
+  const dtMin = document.getElementById("dt_min");
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  const DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function addOpt(sel, value, label) {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label;
+    sel.appendChild(o);
+  }
+  // التواريخ: من 7 أيام قبل اليوم لـ 60 يوم بعده
+  (function buildDates() {
+    const base = new Date(); base.setHours(12, 0, 0, 0);
+    for (let i = -7; i <= 60; i++) {
+      const d = new Date(base); d.setDate(base.getDate() + i);
+      const tag = i === 0 ? " (اليوم)" : i === 1 ? " (بكرا)" : "";
+      addOpt(dtDate, ymd(d), ymd(d) + " · " + DAYS[d.getDay()] + tag);
+    }
+  })();
+  for (let h = 0; h < 24; h++) addOpt(dtHour, pad2(h), pad2(h));
+  for (let m = 0; m < 60; m++) addOpt(dtMin, pad2(m), pad2(m));
+
+  function syncDateTime() {
+    document.getElementById("date_time").value = dtDate.value + " " + dtHour.value + ":" + dtMin.value;
+  }
+  function setDateTimeLists(stamp) {
+    const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/.exec(stamp);
+    if (m) {
+      // لو التاريخ برا المدى، نضيفه للقائمة
+      if (![...dtDate.options].some((o) => o.value === m[1])) addOpt(dtDate, m[1], m[1]);
+      dtDate.value = m[1]; dtHour.value = m[2]; dtMin.value = m[3];
+    }
+    syncDateTime();
+  }
+  [dtDate, dtHour, dtMin].forEach((sel) => sel.addEventListener("change", syncDateTime));
   // تاريخ ووقت الموعد تلقائي = الآن (بنفس الصيغة YYYY-MM-DD HH:MM)، ويمكن تعديله
   function nowStamp() {
     const d = new Date();
